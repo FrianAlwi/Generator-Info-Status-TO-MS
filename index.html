@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generator Info Status Tryout (PDF / PNG)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{--merah:#c8102e;--merah-tua:#9e0c24;--abu:#4b5057;--abu-muda:#f1f2f4;--silver:#c5c9d0;--putih:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#e4e6ea;color:#222}
+  .tool{max-width:900px;margin:20px auto;padding:0 12px}
+  .panel{background:var(--putih);border-top:5px solid var(--merah);border-radius:10px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.1);margin-bottom:16px}
+  .panel h2{margin:0 0 6px;font-size:18px;color:var(--merah)}
+  .panel p{margin:0 0 10px;font-size:13px;color:var(--abu)}
+  textarea{width:100%;height:130px;font-family:monospace;font-size:12px;padding:8px;border:1px solid var(--silver);border-radius:6px;resize:vertical}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px;font-size:13px}
+  .row label{display:flex;align-items:center;gap:6px}
+  select,input[type=text]{padding:5px 8px;border:1px solid var(--silver);border-radius:6px;font-size:13px;max-width:100%}
+  button{background:var(--merah);color:#fff;border:0;border-radius:6px;padding:9px 16px;font-size:13px;font-weight:bold;cursor:pointer}
+  button.green{background:var(--abu)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  #msg{font-size:13px;margin-top:8px;min-height:18px}
+  #msg.err{color:var(--merah)} #msg.ok{color:var(--abu);font-weight:bold}
+  .stage{overflow-x:auto;padding-bottom:20px}
+
+  /* ====== LAPORAN (ukuran A4 @96dpi) ====== */
+  #report{width:794px;margin:0 auto;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#222;padding-bottom:18px}
+  #report .hd{background:var(--merah);color:#fff;padding:22px 37px 16px;border-bottom:6px solid var(--silver)}
+  #report .hd h1{margin:0 0 7px;font-size:23px;letter-spacing:.2px}
+  #report .hd .s1{font-size:14px;margin-bottom:5px}
+  #report .hd .s2{font-size:12px}
+  #report .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+  #report .logo{flex:none;background:#fff;border-radius:8px;padding:8px;max-width:150px;max-height:76px}
+  #report .sum{display:flex;gap:13px;margin:18px 37px 16px}
+  #report .box{flex:1;border-radius:8px;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:14px;height:61px}
+  #report .box .n{font-size:32px;font-weight:bold;line-height:1}
+  #report .box .t1{font-size:13px;font-weight:bold}
+  #report .box .t2{font-size:11px;margin-top:3px}
+  #report table{width:calc(100% - 74px);margin:0 37px;border-collapse:collapse;table-layout:fixed}
+  #report th{background:var(--abu);color:#fff;font-size:10px;padding:5px 3px;height:35px;text-align:center;border-bottom:3px solid var(--merah)}
+  #report th.l{text-align:left;padding-left:8px}
+  #report td{font-size:10.5px;height:20px;padding:0;text-align:center;border-bottom:1px solid #dfe1e5}
+  #report td.l{text-align:left;padding-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #report tbody tr:nth-child(odd){background:var(--abu-muda)}
+  #report .pill{display:block;margin:0 7px;border-radius:4px;color:#fff;font-size:9px;font-weight:bold;line-height:14px;height:14px}
+  #report .S{background:var(--abu)} #report .W{background:var(--silver);color:#222} #report .B{background:var(--merah)}
+  #report .stS{color:var(--abu);font-weight:bold} #report .stW{color:#7d828b;font-weight:bold} #report .stB{color:var(--merah);font-weight:bold}
+  #report .ft{margin:14px 37px 0;padding-top:8px;border-top:2px solid var(--silver);font-size:10.5px;color:var(--abu);line-height:1.55}
+</style>
+</head>
+<body>
+<div class="tool">
+  <div class="panel">
+    <h2>Generator Info Status Tryout</h2>
+    <p>Tempel (paste) kode HTML halaman <b>Pantauan Tryout</b> di bawah ini, atau unggah file HTML-nya, lalu klik <b>Buat Laporan</b>. Setelah itu unduh sebagai PNG atau PDF.</p>
+    <textarea id="src" placeholder="Paste seluruh kode HTML halaman pantauan di sini (Ctrl+A lalu Ctrl+C dari 'View Page Source' / 'Save as' halaman pantauan)..."></textarea>
+    <div class="row">
+      <label>atau file HTML: <input type="file" id="file" accept=".html,.htm,.txt"></label>
+    </div>
+    <div class="row">
+      <label>Urutan:
+        <select id="sort">
+          <option value="abjad">Abjad nama</option>
+          <option value="status">Status (belum mengerjakan dulu)</option>
+          <option value="asli">Sesuai urutan halaman</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="showSek"> Tampilkan kolom Sekolah</label>
+      <label>Catatan bawah: <input type="text" id="note" size="42" value="Bagi siswa yang belum mengerjakan, mohon diingatkan untuk segera mengerjakan sebelum batas waktu."></label>
+    </div>
+    <div class="row">
+      <button id="btnGen">Buat Laporan</button>
+      <button id="btnPng" class="green" disabled>Unduh PNG</button>
+      <button id="btnPdf" class="green" disabled>Unduh PDF</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+  <div class="stage"><div id="report" style="display:none"></div></div>
+</div>
+
+<script>
+const BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clean=s=>(s||'').replace(/[\u00a0\s]+/g,' ').replace(/[^\p{L}\p{N}\s:|&()\/.,\-]/gu,'').trim();
+// "YOGYAKARTA-18" -> "Neutron Yogyakarta-18"
+const namaNeutron=s=>'Neutron '+s.replace(/^neutron\s*/i,'').toLowerCase().replace(/(^|[\s\-])(\p{L})/gu,(x,a,b)=>a+b.toUpperCase());
+let lastData=null;
+const LOGO='https://career.amikom.ac.id/images/company/cover/1720853154.png';
+// jalur cadangan otomatis bila server logo menolak gambarnya disalin ke PNG/PDF
+const LOGO_PROXY='https://images.weserv.nl/?url='+encodeURIComponent(LOGO.replace('https://',''));
+
+function setMsg(t,cls){const m=$('msg');m.textContent=t;m.className=cls||''}
+
+function parsePage(html){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  let table=doc.querySelector('#zero_configuration_fixed_header_table');
+  if(!table) table=[...doc.querySelectorAll('table')].find(t=>/Nama Siswa/i.test(t.textContent)&&t.querySelector('tbody tr'));
+  if(!table) throw new Error('Tabel "Nama Siswa" tidak ditemukan. Pastikan yang ditempel adalah HTML halaman Pantauan Tryout.');
+  const heads=[...table.querySelectorAll('thead th')].map(t=>t.textContent.replace(/\s+/g,' ').trim());
+  const iName=heads.findIndex(h=>/Nama Siswa/i.test(h));
+  const iSek=heads.findIndex(h=>/^Sekolah/i.test(h));
+  const iIns=heads.findIndex(h=>/^Instansi/i.test(h));
+  const iAksi=heads.findIndex(h=>/^Aksi/i.test(h));
+  const start=Math.max(iIns,iSek,iName)+1;
+  const end=iAksi>-1?iAksi:heads.length;
+  const materi=heads.slice(start,end);
+  if(!materi.length) throw new Error('Kolom materi tidak ditemukan pada tabel.');
+  const students=[];
+  table.querySelectorAll('tbody tr').forEach(tr=>{
+    const td=[...tr.children];
+    if(td.length<heads.length||td.length<start+materi.length) return;
+    const st=materi.map((_,k)=>{
+      const b=td[start+k].querySelector('.badge');
+      const t=(b?b.textContent:td[start+k].textContent).toLowerCase();
+      if(t.includes('selesai')) return 'S';
+      if(t.includes('sedang')) return 'W';
+      return 'B';
+    });
+    students.push({
+      name:td[iName].textContent.replace(/\s+/g,' ').trim(),
+      school:iSek>-1?td[iSek].textContent.replace(/\s+/g,' ').trim():'',
+      inst:iIns>-1?td[iIns].textContent.replace(/\s+/g,' ').trim():'',
+      st
+    });
+  });
+  if(!students.length) throw new Error('Tidak ada baris siswa di tabel.');
+
+  // Judul simulasi, nama jadwal, rentang waktu
+  const h1=doc.querySelector('.breadcrumb h1');
+  const title=h1?clean(h1.textContent):'Simulasi Tryout';
+  const jd=doc.querySelector('.card-title');
+  const jadwal=jd?jd.textContent.replace(/^[\s:]+/,'').trim():'';
+  let batas='';
+  const m=(doc.body.textContent||'').match(/(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):\d{2}\s*s\/d\s*(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2})/);
+  if(m){batas=`${+m[8]} ${BLN[+m[7]-1]} ${m[6]}, pukul ${m[9]}.${m[10]} WIB`}
+  const insts=[...new Set(students.map(s=>s.inst).filter(Boolean))];
+  return {title,jadwal,batas,inst:insts.slice(0,2).map(namaNeutron).join(', '),materi,students};
+}
+
+function overall(st){
+  if(st.every(x=>x==='S')) return 'S';
+  if(st.every(x=>x==='B')) return 'B';
+  return 'W';
+}
+const OV={S:'Selesai semua',W:'Sebagian / sedang',B:'Belum mengerjakan'};
+const LB={S:'Selesai',W:'Proses',B:'Belum'};
+
+function render(d){
+  const showSek=$('showSek').checked, sort=$('sort').value;
+  let rows=d.students.slice();
+  if(sort==='abjad') rows.sort((a,b)=>a.name.localeCompare(b.name,'id'));
+  if(sort==='status'){const o={B:0,W:1,S:2};rows.sort((a,b)=>o[overall(a.st)]-o[overall(b.st)]||a.name.localeCompare(b.name,'id'))}
+  const cnt={S:0,W:0,B:0}; rows.forEach(r=>cnt[overall(r.st)]++);
+  // Waktu selalu dalam WIB (UTC+7)
+  const now=new Date(Date.now()+7*3600*1000);
+  const pad=n=>String(n).padStart(2,'0');
+  const dataPer=`${now.getUTCDate()} ${BULAN[now.getUTCMonth()]} ${now.getUTCFullYear()}, pukul ${pad(now.getUTCHours())}.${pad(now.getUTCMinutes())} WIB`;
+  const line1=[d.title,d.jadwal?`Tes: ${d.jadwal}`:''].filter(Boolean).join('  |  ');
+  const line2=[d.inst,`Data per ${dataPer}`,d.batas?`Batas waktu: ${d.batas}`:''].filter(Boolean).join('   |   ');
+
+  const nm=d.materi.length;
+  const fixed=4+(showSek?14:0)+(showSek?24:30)+14;
+  const mw=((100-fixed)/nm).toFixed(2);
+  let cg=`<col style="width:4%"><col style="width:${showSek?24:30}%">`+(showSek?'<col style="width:14%">':'')+d.materi.map(()=>`<col style="width:${mw}%">`).join('')+'<col style="width:14%">';
+  let th=`<tr><th>No</th><th class="l">Nama Siswa</th>${showSek?'<th class="l">Sekolah</th>':''}${d.materi.map(m=>`<th>${esc(m)}</th>`).join('')}<th>Status</th></tr>`;
+  let body=rows.map((r,i)=>{
+    const o=overall(r.st);
+    return `<tr><td>${i+1}</td><td class="l">${esc(r.name)}</td>${showSek?`<td class="l">${esc(r.school||'-')}</td>`:''}`+
+      r.st.map(s=>`<td><span class="pill ${s}">${LB[s]}</span></td>`).join('')+
+      `<td class="st${o}">${OV[o]}</td></tr>`;
+  }).join('');
+
+  const note=$('note').value.trim();
+  $('report').innerHTML=
+   `<div class="hd"><div><h1>INFO STATUS PENGERJAAN TRYOUT</h1><div class="s1">${esc(line1)}</div><div class="s2">${esc(line2)}</div></div><img class="logo" crossorigin="anonymous" alt="Logo Neutron" src="${esc(LOGO)}"></div>`+
+   `<div class="sum">`+
+     `<div class="box" style="background:#4b5057"><div class="n">${cnt.S}</div><div><div class="t1">Selesai semua materi</div><div class="t2">dari ${rows.length} siswa</div></div></div>`+
+     `<div class="box" style="background:#c5c9d0;color:#222"><div class="n">${cnt.W}</div><div><div class="t1">Sebagian / proses</div><div class="t2">dari ${rows.length} siswa</div></div></div>`+
+     `<div class="box" style="background:#c8102e"><div class="n">${cnt.B}</div><div><div class="t1">Belum mengerjakan</div><div class="t2">dari ${rows.length} siswa</div></div></div>`+
+   `</div>`+
+   `<table><colgroup>${cg}</colgroup><thead>${th}</thead><tbody>${body}</tbody></table>`+
+   `<div class="ft">Keterangan: Selesai = materi sudah dikerjakan sampai selesai &nbsp;|&nbsp; Proses = sedang dikerjakan &nbsp;|&nbsp; Belum = belum dimulai.<br>${esc(note)}${note?' ':''}Terima kasih atas dukungan Bapak/Ibu.</div>`;
+  $('report').querySelector('.logo').onerror=e=>{
+    const img=e.target;
+    if(img.src!==LOGO_PROXY){img.src=LOGO_PROXY;return}
+    img.remove();
+    setMsg('Logo tidak bisa dimuat. Periksa koneksi internet dan link logonya.','err');
+  };
+  $('report').style.display='block';
+  $('btnPng').disabled=false; $('btnPdf').disabled=false;
+}
+
+function generate(){
+  const html=$('src').value;
+  if(!html.trim()){setMsg('Silakan paste HTML halaman pantauan atau unggah filenya dulu.','err');return}
+  try{
+    lastData=parsePage(html);
+    render(lastData);
+    setMsg(`Berhasil: ${lastData.students.length} siswa, ${lastData.materi.length} materi terbaca. Silakan unduh PNG / PDF.`,'ok');
+    $('report').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){setMsg(e.message,'err');}
+}
+
+async function snap(){
+  const logo=$('report').querySelector('.logo');
+  if(logo) await logo.decode().catch(()=>{});   // tunggu logo selesai dimuat
+  return html2canvas($('report'),{scale:2,backgroundColor:'#ffffff',useCORS:true});
+}
+function fname(ext){return 'Info_Status_Tryout_'+new Date().toISOString().slice(0,10)+'.'+ext}
+
+async function downloadPng(){
+  try{
+    setMsg('Membuat PNG...');
+    const c=await snap();
+    c.toBlob(b=>{
+      const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=fname('png');a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),2000);setMsg('PNG berhasil dibuat.','ok');
+    },'image/png');
+  }catch(e){setMsg('Gagal membuat PNG: '+e.message,'err')}
+}
+
+async function downloadPdf(){
+  try{
+    setMsg('Membuat PDF...');
+    const c=await snap();
+    const {jsPDF}=window.jspdf;
+    const pdf=new jsPDF('p','pt','a4');
+    const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
+    const M=32;                                  // jarak tepi kertas (pt), sekitar 1,1 cm
+    const ratio=(pw-2*M)/c.width;                // skala px canvas -> pt
+    const fit=(ph-2*M)/c.height;
+    if(fit>=ratio*0.89){
+      // muat 1 halaman (diperkecil sedikit bila perlu)
+      const k=Math.min(ratio,fit);
+      pdf.addImage(c.toDataURL('image/png'),'PNG',(pw-c.width*k)/2,M,c.width*k,c.height*k);
+    }else{
+      // posisi judul kolom dan batas tiap baris pada canvas
+      const rep=$('report').getBoundingClientRect(), sc=c.width/rep.width;
+      const px=v=>Math.round((v-rep.top)*sc);
+      const th=$('report').querySelector('thead').getBoundingClientRect();
+      const headTop=px(th.top), headH=px(th.bottom)-headTop;
+      const breaks=[...$('report').querySelectorAll('tbody tr')].map(tr=>px(tr.getBoundingClientRect().bottom));
+      const rowsEnd=breaks[breaks.length-1];
+      const avail=Math.floor((ph-2*M)/ratio);
+      let y=0,page=0;
+      while(y<c.height){
+        const ulang=page>0&&y<rowsEnd;           // ulangi judul kolom jika masih ada baris siswa
+        const hh=ulang?headH:0;
+        let end=c.height;
+        if(end-y>avail-hh){
+          const limit=y+avail-hh;
+          end=breaks.filter(v=>v>y&&v<=limit).pop()||limit; // potong di antara baris
+        }
+        const t=document.createElement('canvas');t.width=c.width;t.height=hh+end-y;
+        const g=t.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,t.width,t.height);
+        if(ulang) g.drawImage(c,0,headTop,c.width,headH,0,0,c.width,headH);
+        g.drawImage(c,0,y,c.width,end-y,0,hh,c.width,end-y);
+        if(page>0)pdf.addPage();
+        pdf.addImage(t.toDataURL('image/png'),'PNG',M,M,pw-2*M,t.height*ratio);
+        y=end;page++;
+      }
+    }
+    pdf.save(fname('pdf'));
+    setMsg('PDF berhasil dibuat.','ok');
+  }catch(e){setMsg('Gagal membuat PDF: '+e.message,'err')}
+}
+
+$('btnGen').addEventListener('click',generate);
+$('btnPng').addEventListener('click',downloadPng);
+$('btnPdf').addEventListener('click',downloadPdf);
+['sort','showSek','note'].forEach(id=>$(id).addEventListener('change',()=>{if(lastData)render(lastData)}));
+$('file').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{$('src').value=r.result;generate()};
+  r.readAsText(f);
+});
+</script>
+</body>
+</html>
