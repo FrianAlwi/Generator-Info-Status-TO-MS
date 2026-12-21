@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <title>Generator Info Status Tryout (PDF / PNG)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
   :root{--merah:#c8102e;--merah-tua:#9e0c24;--abu:#4b5057;--abu-muda:#f1f2f4;--silver:#c5c9d0;--putih:#fff}
   *{box-sizing:border-box}
-  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#e4e6ea;color:#222}
+  body{margin:0;font-family:'Nunito',Arial,sans-serif;background:#e4e6ea;color:#222}
   .tool{max-width:900px;margin:20px auto;padding:0 12px}
   .panel{background:var(--putih);border-top:5px solid var(--merah);border-radius:10px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.1);margin-bottom:16px}
   .panel h2{margin:0 0 6px;font-size:18px;color:var(--merah)}
@@ -23,12 +24,13 @@
   button:disabled{opacity:.45;cursor:not-allowed}
   #msg{font-size:13px;margin-top:8px;min-height:18px}
   #msg.err{color:var(--merah)} #msg.ok{color:var(--abu);font-weight:bold}
+  button,input,select{font-family:inherit}
   .stage{overflow-x:auto;padding-bottom:20px}
 
   /* ====== LAPORAN (ukuran A4 @96dpi) ====== */
-  #report{width:794px;margin:0 auto;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#222;padding-bottom:18px}
+  #report{width:794px;margin:0 auto;background:#fff;font-family:'Nunito',Arial,sans-serif;color:#222;padding-bottom:18px}
   #report .hd{background:var(--merah);color:#fff;padding:22px 37px 16px;border-bottom:6px solid var(--silver)}
-  #report .hd h1{margin:0 0 7px;font-size:23px;letter-spacing:.2px}
+  #report .hd h1{margin:0 0 7px;font-size:23px;font-weight:800}
   #report .hd .s1{font-size:14px;margin-bottom:5px}
   #report .hd .s2{font-size:12px}
   #report .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
@@ -206,6 +208,12 @@ function generate(){
 }
 
 async function snap(){
+  await document.fonts.ready;                    // tunggu font selesai dimuat
+  // html2canvas butuh bingkai bantu; pratinjau terbatas (sandbox) memblokirnya
+  const f=document.createElement('iframe');f.style.display='none';document.body.appendChild(f);
+  let boleh=true;try{boleh=!!f.contentWindow.document}catch(e){boleh=false}
+  f.remove();
+  if(!boleh) throw new Error('halaman sedang dibuka di mode pratinjau. Unduh file generator ini, lalu buka langsung di Chrome atau Edge.');
   const logo=$('report').querySelector('.logo');
   if(logo) await logo.decode().catch(()=>{});   // tunggu logo selesai dimuat
   return html2canvas($('report'),{scale:2,backgroundColor:'#ffffff',useCORS:true});
